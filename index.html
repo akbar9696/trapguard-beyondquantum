@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrapGuard — check the offer before you sign or pay</title>
+<meta name="description" content="Paste an offer, checkout, or wallet prompt. TrapGuard flags hidden fees, fake urgency, auto-renewals and risky approvals with evidence and the true cost. No wallet connection needed.">
+<style>
+:root{--bg:#0b0f14;--card:#131a22;--line:#243040;--text:#e8eef4;--muted:#93a5b5;--green:#2ecc71;--amber:#f5b041;--red:#e74c3c;--accent:#4da3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:2rem;margin:.2em 0}.sub{color:var(--muted);margin-top:0}
+textarea{width:100%;min-height:150px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;font:inherit}
+button{background:var(--accent);color:#04121f;border:0;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--line);font-weight:600;padding:8px 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+.light{font-size:1.6rem;font-weight:800}.green{color:var(--green)}.amber{color:var(--amber)}.red{color:var(--red)}
+.evidence{border-left:3px solid var(--amber);padding:6px 12px;margin:10px 0;color:var(--muted);font-style:italic}
+small{color:var(--muted)}a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>🛡️ TrapGuard</h1>
+<p class="sub">Paste an offer, checkout text, or wallet prompt <strong>before</strong> you sign or pay.
+TrapGuard flags hidden fees, fake urgency, auto-renewals and risky approvals — with the exact evidence and the true cost over time.
+No wallet connection. No signing. Nothing moves.</p>
+
+<div class="row" id="samples"></div>
+<textarea id="input" placeholder="Paste the offer text here… e.g. 'Free trial, card required, then $29.99/month, auto-renews…'"></textarea>
+<div class="row">
+  <button id="check">Check for traps</button>
+  <button class="ghost" id="save">Save report (this browser)</button>
+</div>
+<div id="result"></div>
+<div class="card">
+<h3>How it works</h3>
+<p>Deterministic rules score 12 trap signals (promised returns, unlock fees, unlimited approvals, seed-phrase asks,
+zombie subscriptions, drip fees…). Every warning quotes the evidence from your own text and explains why it matters.
+Recurring prices are expanded to monthly / yearly / 3-year true cost. Built for the BEYONDQUANTUM Parano1d hackathon —
+reports can be tied to a builder-wallet address as identity, without moving any funds.</p>
+<small>Source: <a href="https://github.com/akbar9696/trapguard-beyondquantum">github.com/akbar9696/trapguard-beyondquantum</a> · MIT</small>
+</div>
+</main>
+<script src="src/trapguard.js"></script>
+<script>
+var input=document.getElementById('input'),result=document.getElementById('result'),last=null;
+TrapGuard.SAMPLES.forEach(function(s){var b=document.createElement('button');b.className='ghost';b.textContent=s.name;
+b.onclick=function(){input.value=s.text;run()};document.getElementById('samples').appendChild(b)});
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function money(v){return v==null?'—':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:2})}
+function run(){last=TrapGuard.analyze(input.value);var r=last,tc=r.trueCost;
+var h='<div class="card"><div class="light '+r.light+'">'+(r.light==='red'?'🔴':r.light==='amber'?'🟠':'🟢')+' '+r.verdict+' · score '+r.score+'/100</div>';
+h+='<p>'+esc(r.summary)+'</p>';
+h+='<p><strong>True cost:</strong> headline '+money(tc.headline)+' · largest number inside '+money(tc.largestMentioned)+
+' · monthly '+money(tc.monthly)+' · yearly '+money(tc.yearly)+' · 3 years '+money(tc.threeYear)+'</p>';
+r.findings.forEach(function(f){h+='<h4>⚠️ '+esc(f.label)+' (+'+f.weight+')</h4><div class="evidence">“'+esc(f.evidence)+'”</div><p>'+esc(f.why)+'</p>'});
+if(!r.findings.length)h+='<p>No trap signals matched. Still confirm the total.</p>';
+h+='<h4>Before you commit, confirm:</h4><ul>'+r.checklist.map(function(c){return '<li>'+esc(c)+'</li>'}).join('')+'</ul></div>';
+result.innerHTML=h}
+document.getElementById('check').onclick=run;
+document.getElementById('save').onclick=function(){if(!last)run();
+var key='trapguard-reports',all=JSON.parse(localStorage.getItem(key)||'[]');
+all.push({at:new Date().toISOString(),verdict:last.verdict,score:last.score,text:input.value.slice(0,500)});
+localStorage.setItem(key,JSON.stringify(all));alert('Saved. '+all.length+' report(s) in this browser.')};
+input.value=TrapGuard.SAMPLES[1].text;run();
+</script>
+</body>
+</html>
